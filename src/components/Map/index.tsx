@@ -13,19 +13,14 @@ import {
 } from "./LeafletTypes";
 
 import {
-  clearUserDefaultCamera,
   decodeMapSaveState,
   decodeViewState,
   downloadMapExport,
   getBaseName,
-  loadSessionCamera,
-  loadUserDefaultCamera,
-  saveUserDefaultCamera,
   readMapFile,
   createMapExport,
-  saveSessionCamera,
-  loadSelectedMarker,
-  saveSelectedMarker,
+  saveMapState,
+  loadMapState,
 } from "../../helpers/mapData";
 
 import { useLocation, useHistory } from "@docusaurus/router";
@@ -54,26 +49,21 @@ export default function Map(props: LeafletMapProps) {
     useState<MapView | null>(null);
 
   const [camera, setCamera] = useState<MapView>(() => systemDefaultCamera);
-
   const [animateCamera, setAnimateCamera] = useState<MapView | null>(null);
 
-  // Leaflet internal sync reference (NOT a second state source)
+  // Leaflet sync ref
   const cameraRef = useRef(camera);
 
-  const updateCamera = (view: MapView, animate = false, persist = false) => {
+  const updateCamera = (view: MapView, animate = false) => {
     cameraRef.current = view;
     setCamera(view);
-
-    if (persist) {
-      persistCamera(view);
-    }
 
     if (animate) {
       setAnimateCamera(view);
     }
   };
 
-  // keep ref in sync with state
+  // keep ref in sync
   useEffect(() => {
     cameraRef.current = camera;
   }, [camera]);
@@ -94,15 +84,22 @@ export default function Map(props: LeafletMapProps) {
   const [dialog, setDialog] = useState<DialogState>({ mode: "closed" });
   const [isAtDefaultView, setIsAtDefaultView] = useState(true);
 
-  const [visibleMarkerTypes, setVisibleMarkerTypes] = useState<
-    Record<MarkerType, boolean>
-  >(() =>
-    Object.keys(MarkerTypes).reduce((acc, key) => {
-      acc[key as MarkerType] = true;
-      return acc;
-    }, {} as Record<MarkerType, boolean>)
+  // default filters
+  const defaultMarkerVisibility = useMemo(
+    () =>
+      Object.keys(MarkerTypes).reduce((acc, key) => {
+        acc[key as MarkerType] = true;
+        return acc;
+      }, {} as Record<MarkerType, boolean>),
+    []
   );
 
+  const [visibleMarkerTypes, setVisibleMarkerTypes] =
+    useState<Record<MarkerType, boolean>>(defaultMarkerVisibility);
+
+  // =========================================================
+  // DERIVED
+  // =========================================================
   const displayDistance = hoverDistance ?? selectedDistance ?? null;
   const travelInfo = displayDistance
     ? travelTimeEstimate(displayDistance)
@@ -112,48 +109,78 @@ export default function Map(props: LeafletMapProps) {
 
   const allMarkerIds = useMemo(() => {
     const ids = new Set<string>();
-
     for (const m of markers) ids.add(m.id);
     for (const m of userMarkers) ids.add(m.id);
-
     return ids;
   }, [markers, userMarkers]);
 
   useEffect(() => {
     if (!selectedMarkerId) return;
-
     if (!allMarkerIds.has(selectedMarkerId)) {
       setSelectedMarkerId(null);
     }
   }, [allMarkerIds, selectedMarkerId]);
 
   const lockState = useMemo(() => {
-    if (userMarkers.length === 0) {
-      return "empty";
-    }
-
+    if (userMarkers.length === 0) return "empty";
     const allLocked = userMarkers.every(m => m.locked);
     const allUnlocked = userMarkers.every(m => !m.locked);
-
     if (allLocked) return "all-locked";
     if (allUnlocked) return "all-unlocked";
     return "mixed";
   }, [userMarkers]);
 
   // =========================================================
-  // INITIAL CAMERA LOAD (MOUNT ONLY)
+  // INITIAL LOAD
   // =========================================================
   useEffect(() => {
-    const session = loadSessionCamera(mapId);
-    const userDefault = loadUserDefaultCamera(mapId);
-    const selectedMarkerId = loadSelectedMarker(mapId);
+    const stored = loadMapState(mapId);
 
-    const initial = session ?? userDefault ?? systemDefaultCamera;
+    if (!stored) {
+      updateCamera(systemDefaultCamera, true);
+      return;
+    }
 
-    updateCamera(initial, true, false);
-    setUserDefaultCameraState(userDefault);
-    setSelectedMarkerId(selectedMarkerId);
-  }, [mapId]);
+    setUserMarkers(stored.userMarkers ?? []);
+
+    setVisibleMarkerTypes(
+      stored.visibleMarkerTypes &&
+        Object.keys(stored.visibleMarkerTypes).length
+        ? stored.visibleMarkerTypes
+        : defaultMarkerVisibility
+    );
+
+    setSelectedMarkerId(stored.selectedMarkerId ?? null);
+    setUserDefaultCameraState(stored.userDefaultCamera ?? null);
+
+    const cam =
+      stored.sessionCamera ??
+      stored.userDefaultCamera ??
+      systemDefaultCamera;
+
+    updateCamera(cam, true);
+  }, [mapId, defaultMarkerVisibility, systemDefaultCamera]);
+
+  // =========================================================
+  // AUTO SAVE (single source of truth)
+  // =========================================================
+  useEffect(() => {
+    saveMapState(mapId, {
+      userMarkers,
+      visibleMarkerTypes,
+      selectedMarkerId,
+      sessionCamera: camera,
+      userDefaultCamera: userDefaultCamera ?? undefined,
+    });
+  }, [
+    userMarkers,
+    visibleMarkerTypes,
+    selectedMarkerId,
+    userDefaultCamera,
+    camera,
+    mapId,
+  ]);
+
   // =========================================================
   // URL HANDLING
   // =========================================================
@@ -183,7 +210,7 @@ export default function Map(props: LeafletMapProps) {
       if (decoded) {
         const target = decoded.sessionCamera ?? cameraRef.current;
 
-        updateCamera(target, true, false);
+        updateCamera(target, true);
         setVisibleMarkerTypes(decoded.visibleMarkerTypes);
         setSelectedMarkerId(decoded.selectedMarkerId ?? null);
       }
@@ -192,9 +219,6 @@ export default function Map(props: LeafletMapProps) {
     }
   }, []);
 
-  useEffect(() => {
-    saveSelectedMarker(selectedMarkerId, mapId);
-  }, [selectedMarkerId, mapId]);
   // =========================================================
   // FILE IMPORT
   // =========================================================
@@ -258,20 +282,16 @@ export default function Map(props: LeafletMapProps) {
   };
 
   // =========================================================
-  // RECENTER
+  // CAMERA ACTIONS
   // =========================================================
   const handleRecenter = () => {
     const target = userDefaultCamera ?? systemDefaultCamera;
-
-    updateCamera(target, true, true);
+    updateCamera(target, true);
   };
-  // =========================================================
-  // USER DEFAULT CAMERA
-  // =========================================================
+
   const handleSetUserDefaultCamera = () => {
     const current = cameraRef.current;
 
-    saveUserDefaultCamera(current, mapId);
     setUserDefaultCameraState(current);
 
     setDefaultViewSaved(true);
@@ -280,20 +300,15 @@ export default function Map(props: LeafletMapProps) {
   };
 
   const handleClearUserDefaultCamera = () => {
-    clearUserDefaultCamera(mapId);
     setUserDefaultCameraState(null);
 
     setDefaultViewSaved(true);
-    updateCamera(systemDefaultCamera, true, true);
+    updateCamera(systemDefaultCamera, true);
     setTimeout(() => setDefaultViewSaved(false), 800);
   };
 
-  const persistCamera = (view: MapView) => {
-    saveSessionCamera(view, mapId);
-  };
-
   // =========================================================
-  // MARKER CREATE
+  // MARKERS
   // =========================================================
   const handleCreateMarker = (position: [number, number]) => {
     setDialog({ mode: "create", position });
@@ -301,7 +316,7 @@ export default function Map(props: LeafletMapProps) {
 
   const handleDeleteMarker = (marker: MarkerData) => {
     setDialog({ mode: "delete", marker });
-  }
+  };
 
   const handleLockAllMarkers = () => {
     const now = Date.now();
@@ -325,11 +340,13 @@ export default function Map(props: LeafletMapProps) {
     );
   };
 
+  // =========================================================
+  // UI HELPERS
+  // =========================================================
   const onLinkCopied = () => {
     setLinkCopied(true);
     setTimeout(() => setLinkCopied(false), 1200);
   };
-
 
   const contextMenuRef = useRef<LeafletContextMenuHandle>(null);
   // =========================================================

@@ -43,7 +43,7 @@ export default function LeafletRecenter({
         <span><CircleDot size={18} /></span>
       );
       btnSave.innerHTML = renderToStaticMarkup(
-        <span>{defaultViewSaved ? <Check size={18} color={"var(--ifm-color-success)"} /> : <Save size={18} />}</span>
+        <span> <Save size={18} /></span>
       );
 
       btnRecenter.title = "Recenter";

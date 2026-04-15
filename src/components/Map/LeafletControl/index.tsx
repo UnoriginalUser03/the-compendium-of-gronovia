@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
-import { createRoot, Root } from "react-dom/client";
+import { createPortal } from "react-dom";
 
 type Props = {
   position?: "topleft" | "topright" | "bottomleft" | "bottomright";
@@ -16,43 +16,44 @@ export default function LeafletControl({
 
   const controlRef = useRef<L.Control | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const rootRef = useRef<Root | null>(null); // ✅ persist root
 
-  // ✅ Create control + root ONCE
+  const [ready, setReady] = useState(false);
+
   useEffect(() => {
-    if (!containerRef.current) {
-      containerRef.current = L.DomUtil.create("div");
-      L.DomEvent.disableClickPropagation(containerRef.current);
-      L.DomEvent.disableScrollPropagation(containerRef.current);
-    }
+    const container = L.DomUtil.create("div");
+    L.DomEvent.disableClickPropagation(container);
+    L.DomEvent.disableScrollPropagation(container);
 
-    if (!controlRef.current) {
-      const control = new L.Control({ position });
-      control.onAdd = () => containerRef.current!;
-      control.addTo(map);
-      controlRef.current = control;
-    }
+    containerRef.current = container;
 
-    // ✅ Create root once
-    if (!rootRef.current) {
-      rootRef.current = createRoot(containerRef.current);
-    }
+    const control = new L.Control({ position });
+    control.onAdd = () => container;
+    control.addTo(map);
+
+    controlRef.current = control;
+
+    setReady(true);
 
     return () => {
-      rootRef.current?.unmount();
-      rootRef.current = null;
-
-      if (controlRef.current) {
-        controlRef.current.remove();
-        controlRef.current = null;
-      }
+      control.remove();
+      controlRef.current = null;
+      containerRef.current = null;
     };
-  }, [map, position]);
+  }, [map]);
 
-  // ✅ Render updates separately
   useEffect(() => {
-    rootRef.current?.render(<>{children}</>);
-  }, [children]);
+    if (!controlRef.current || !containerRef.current) return;
 
-  return null;
+    controlRef.current.remove();
+
+    const control = new L.Control({ position });
+    control.onAdd = () => containerRef.current!;
+    control.addTo(map);
+
+    controlRef.current = control;
+  }, [position, map]);
+
+  if (!ready || !containerRef.current) return null;
+
+  return createPortal(children, containerRef.current);
 }

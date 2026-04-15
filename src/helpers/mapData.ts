@@ -17,75 +17,80 @@ const isBrowser = typeof window !== "undefined";
 /* =========================================================
    STORAGE KEYS
 ========================================================= */
-
-const sessionKey = (mapId: string) =>
-  `map-camera-session-${mapId}`;
-
-const defaultKey = (mapId: string) =>
-  `map-camera-default-${mapId}`;
-
-const selectedMarkerKey = (mapId: string) =>
-  `map-selected-marker-${mapId}`;
-
 /* =========================================================
-   CAMERA STORAGE (SAFE)
+   LOCAL STORAGE (UNIFIED)
 ========================================================= */
 
-export function saveSessionCamera(view: MapView, mapId: string) {
-  if (!isBrowser) return;
-  localStorage.setItem(sessionKey(mapId), JSON.stringify(view));
-}
+type MapLocalState = {
+  version: number;
 
-export function loadSessionCamera(mapId: string): MapView | null {
-  if (!isBrowser) return null;
+  userMarkers: MarkerData[];
+  visibleMarkerTypes: Record<MarkerType, boolean>;
 
-  const raw = localStorage.getItem(sessionKey(mapId));
-  return raw ? (JSON.parse(raw) as MapView) : null;
-}
+  selectedMarkerId: string | null;
 
-export function clearSessionCamera(mapId: string) {
-  if (!isBrowser) return;
-  localStorage.removeItem(sessionKey(mapId));
-}
+  sessionCamera?: MapView;
+  userDefaultCamera?: MapView;
+};
 
-export function saveUserDefaultCamera(view: MapView, mapId: string) {
-  if (!isBrowser) return;
-  localStorage.setItem(defaultKey(mapId), JSON.stringify(view));
-}
+const LOCAL_VERSION = 1;
 
-export function loadUserDefaultCamera(mapId: string): MapView | null {
-  if (!isBrowser) return null;
-
-  const raw = localStorage.getItem(defaultKey(mapId));
-  return raw ? (JSON.parse(raw) as MapView) : null;
-}
-
-export function clearUserDefaultCamera(mapId: string) {
-  if (!isBrowser) return;
-  localStorage.removeItem(defaultKey(mapId));
-}
+const mapStateKey = (mapId: string) =>
+  `map-state-${mapId}`;
 
 /* =========================================================
-   SELECTED MARKER STORAGE (SAFE)
+   LOAD / SAVE
 ========================================================= */
 
-export function saveSelectedMarker(
-  markerId: string | null,
-  mapId: string
-) {
-  if (!isBrowser) return;
+export function loadMapState(mapId: string): MapLocalState | null {
+  if (!isBrowser) return null;
 
-  if (!markerId) {
-    localStorage.removeItem(selectedMarkerKey(mapId));
-  } else {
-    localStorage.setItem(selectedMarkerKey(mapId), markerId);
+  const raw = localStorage.getItem(mapStateKey(mapId));
+  if (!raw) return null;
+
+  try {
+    const parsed = JSON.parse(raw) as MapLocalState;
+
+    // basic validation
+    if (!parsed || typeof parsed !== "object") return null;
+
+    return {
+      version: parsed.version ?? LOCAL_VERSION,
+      userMarkers: parsed.userMarkers ?? [],
+      visibleMarkerTypes: parsed.visibleMarkerTypes ?? {} as Record<MarkerType, boolean>,
+      selectedMarkerId: parsed.selectedMarkerId ?? null,
+      sessionCamera: parsed.sessionCamera,
+      userDefaultCamera: parsed.userDefaultCamera,
+    };
+  } catch {
+    return null;
   }
 }
 
-export function loadSelectedMarker(mapId: string): string | null {
-  if (!isBrowser) return null;
+export function saveMapState(
+  mapId: string,
+  partial: Partial<MapLocalState>
+) {
+  if (!isBrowser) return;
 
-  return localStorage.getItem(selectedMarkerKey(mapId));
+  const existing = loadMapState(mapId);
+
+  const next: MapLocalState = {
+    version: LOCAL_VERSION,
+    userMarkers: [],
+    visibleMarkerTypes: {} as Record<MarkerType, boolean>,
+    selectedMarkerId: null,
+
+    ...existing,   // preserve old
+    ...partial,    // override with new
+  };
+
+  localStorage.setItem(mapStateKey(mapId), JSON.stringify(next));
+}
+
+export function clearMapState(mapId: string) {
+  if (!isBrowser) return;
+  localStorage.removeItem(mapStateKey(mapId));
 }
 
 /* =========================================================

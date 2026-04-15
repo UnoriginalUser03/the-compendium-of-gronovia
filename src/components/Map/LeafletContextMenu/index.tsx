@@ -59,7 +59,6 @@ const LeafletContextMenu = forwardRef<
   },
   ref
 ) {
-  // ✅ IMPORTANT: do not render anything when measure mode is active
   if (measureEnabled) return null;
 
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -68,9 +67,6 @@ const LeafletContextMenu = forwardRef<
   const closeTimer = useRef<number | null>(null);
   const isHovering = useRef(false);
 
-  // =====================================================
-  // CLOSE HANDLING
-  // =====================================================
 
   const clearCloseTimer = useCallback(() => {
     if (closeTimer.current) {
@@ -97,10 +93,6 @@ const LeafletContextMenu = forwardRef<
     [clearCloseTimer]
   );
 
-  // =====================================================
-  // IMPERATIVE API
-  // =====================================================
-
   useImperativeHandle(ref, () => ({
     openMapMenu: ({ x, y, latlng }) => {
       setMenu({ type: "map", x, y, latlng });
@@ -110,10 +102,6 @@ const LeafletContextMenu = forwardRef<
     },
     close,
   }));
-
-  // =====================================================
-  // LEAFLET EVENTS
-  // =====================================================
 
   useMapEvents({
     contextmenu(e) {
@@ -126,10 +114,6 @@ const LeafletContextMenu = forwardRef<
     },
   });
 
-  // =====================================================
-  // KEYBOARD ESC CLOSE
-  // =====================================================
-
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
@@ -138,10 +122,6 @@ const LeafletContextMenu = forwardRef<
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [close]);
-
-  // =====================================================
-  // OUTSIDE CLICK (MOBILE + DESKTOP FIX)
-  // =====================================================
 
   useEffect(() => {
     if (!menu) return;
@@ -166,10 +146,6 @@ const LeafletContextMenu = forwardRef<
     };
   }, [menu, close]);
 
-  // =====================================================
-  // EARLY EXIT
-  // =====================================================
-
   if (!menu) return null;
 
   const style: React.CSSProperties = {
@@ -186,10 +162,6 @@ const LeafletContextMenu = forwardRef<
     isHovering.current = false;
     scheduleClose();
   };
-
-  // =====================================================
-  // MAP MENU
-  // =====================================================
 
   if (menu.type === "map") {
     return (
@@ -246,10 +218,6 @@ const LeafletContextMenu = forwardRef<
       </div>
     );
   }
-
-  // =====================================================
-  // MARKER MENU
-  // =====================================================
 
   if (menu.type === "marker") {
     return (

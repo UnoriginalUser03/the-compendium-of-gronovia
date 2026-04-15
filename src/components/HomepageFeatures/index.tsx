@@ -27,17 +27,17 @@ const FeatureList: FeatureItem[] = [
     Svg: require('@site/static/img/castle.svg').default,
     description: (
       <>
-        Explore the world of Gronovia and dive deep into the lore of its locations, culture, factions, and history.
+        Read up on locations, measure distances and create your own markers using interactive maps.
       </>
     ),
-    to: '/compendium'
+    to: '/compendium/tags/map'
   },
   {
-    title: 'Meet the Characters',
+    title: 'Immerse Yourself',
     Svg: require('@site/static/img/flying-dragon.svg').default,
     description: (
       <>
-        Learn about the unique characters of Gronovia, their backgrounds, motivations, and roles in the story.
+        Explore the world of Gronovia and dive deep into the lore of its locations, culture, factions, and history.
       </>
     ),
     to: '/compendium'
