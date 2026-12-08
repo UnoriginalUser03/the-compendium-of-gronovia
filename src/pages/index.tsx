@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, type ReactNode, use } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
@@ -8,6 +8,7 @@ import Heading from '@theme/Heading';
 import { motion } from 'framer-motion';
 import Logo from '@site/static/img/logo.svg';
 import useBaseUrl from '@docusaurus/useBaseUrl';
+import * as THREE from 'three';
 
 import styles from './index.module.css';
 // @ts-ignore
@@ -16,25 +17,22 @@ import HomepageEvents from '../components/HomePageEvents';
 
 function HomepageHeader() {
   const { siteConfig } = useDocusaurusContext();
-  const [vantaEffect, setVantaEffect] = useState(null);
   const texture = useBaseUrl('/img/noise.jpg');
-  const myRef = useRef(null);
+  const myRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (!vantaEffect) {
-      setVantaEffect(CLOUDS({
-        el: myRef.current,
-        scale: 1.0,
-        mouseControls: false,
-        gyroControls: false,
-        touchControls: false,
-        skyColor: 0x5ca6ca,
-        cloudColor: 0xafafaf,
-      }))
-    }
-    return () => {
-      if (vantaEffect) setVantaEffect(null);
-    }
-  }, [vantaEffect])
+    const vantaEffect = CLOUDS({
+      el: myRef.current,
+      THREE,
+      scale: 1.0,
+      mouseControls: false,
+      gyroControls: false,
+      touchControls: false,
+      skyColor: 0x5ca6ca,
+      cloudColor: 0xafafaf,
+    });
+
+    return () => vantaEffect.destroy();
+  }, []);
   return (
     <header className={clsx('hero hero--primary', styles.heroBanner)} ref={myRef}>
       <div className={clsx("container", styles.heroInner)}>
