@@ -21,6 +21,7 @@
     "@docusaurus/preset-classic": "^3.10.2",
     "@easyops-cn/docusaurus-search-local": "^0.55.1",
     "@mdx-js/react": "^3.0.0",
+    "@types/three": "^0.187.0",
     "clsx": "^2.0.0",
     "docusaurus-graph": "^2.0.0",
     "dotenv": "^17.4.1",

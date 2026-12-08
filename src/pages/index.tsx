@@ -13,7 +13,6 @@ import * as THREE from 'three';
 import styles from './index.module.css';
 // @ts-ignore
 import CLOUDS from 'vanta/dist/vanta.clouds.min';
-import HomepageEvents from '../components/HomePageEvents';
 
 function HomepageHeader() {
   const { siteConfig } = useDocusaurusContext();
@@ -85,7 +84,6 @@ export default function Home(): ReactNode {
     <Layout>
       <HomepageHeader />
       <main>
-        <HomepageEvents />
         <HomepageFeatures />
       </main>
     </Layout>
