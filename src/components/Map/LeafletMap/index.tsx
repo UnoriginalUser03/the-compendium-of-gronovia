@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import { MapContainer, ImageOverlay } from "react-leaflet";
 
@@ -23,11 +23,13 @@ import { LeafletMapProps } from "../LeafletTypes";
 import LeafletContextMenu from "../LeafletContextMenu";
 import LeafletLoadErrorModal from "../LeafletLoadErrorModal";
 
+const EMPTY_MARKERS: NonNullable<LeafletMapProps["markers"]> = [];
+
 export default function LeafletMap({
   image,
   bounds,
-  markers = [],
-  userMarkers = [],
+  markers = EMPTY_MARKERS,
+  userMarkers = EMPTY_MARKERS,
   scaleRatio = 1,
 
   measureEnabled = false,
@@ -94,6 +96,126 @@ export default function LeafletMap({
   isAtDefaultView
 }: LeafletMapProps) {
 
+  const imageUrl = useBaseUrl(image);
+  const [imageResult, setImageResult] = useState<{
+    url: string;
+    status: "ready" | "error";
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let decoding = false;
+    const preloadImage = new Image();
+    preloadImage.decoding = "async";
+
+    const setImageReady = () => {
+      if (decoding) return;
+      decoding = true;
+      preloadImage.decode().then(
+        () => {
+          if (!cancelled) setImageResult({ url: imageUrl, status: "ready" });
+        },
+        () => {
+          if (!cancelled) setImageResult({ url: imageUrl, status: "error" });
+        }
+      );
+    };
+
+    preloadImage.onload = setImageReady;
+    preloadImage.onerror = () => {
+      if (!cancelled) setImageResult({ url: imageUrl, status: "error" });
+    };
+    preloadImage.src = imageUrl;
+
+    if (preloadImage.complete && preloadImage.naturalWidth > 0) {
+      setImageReady();
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [imageUrl]);
+
+  const imageStatus =
+    imageResult?.url === imageUrl ? imageResult.status : "loading";
+
+  const handleMarkerEdit = useCallback(
+    (marker: NonNullable<LeafletMapProps["markers"]>[number]) =>
+      setDialog({ mode: "edit", marker }),
+    [setDialog]
+  );
+  const handleMarkerMove = useCallback(
+    (
+      marker: NonNullable<LeafletMapProps["markers"]>[number],
+      position: [number, number]
+    ) => {
+      setUserMarkers((prev) =>
+        prev.map((item) =>
+          item.id === marker.id ? { ...item, position } : item
+        )
+      );
+    },
+    [setUserMarkers]
+  );
+  const handleMarkerMenu = useCallback(
+    (
+      marker: NonNullable<LeafletMapProps["markers"]>[number],
+      x: number,
+      y: number
+    ) => {
+      contextMenu.current?.openMarkerMenu({ marker, x, y });
+    },
+    [contextMenu]
+  );
+  const handleMarkerSelection = useCallback(
+    (id: string | null) => setSelectedMarkerId(id),
+    [setSelectedMarkerId]
+  );
+  const handleMarkerLock = useCallback(
+    (marker: NonNullable<LeafletMapProps["markers"]>[number]) => {
+      setUserMarkers((prev) =>
+        prev.map((item) =>
+          item.id === marker.id ? { ...item, locked: !item.locked } : item
+        )
+      );
+    },
+    [setUserMarkers]
+  );
+
+  const visibleMarkers = useMemo(
+    () =>
+      [...markers, ...userMarkers].filter(
+        (marker) => !marker.type || visibleMarkerTypes[marker.type]
+      ),
+    [markers, userMarkers, visibleMarkerTypes]
+  );
+
+  const markerElements = useMemo(
+    () =>
+      visibleMarkers.map((marker) => (
+        <LeafletMarker
+          key={marker.id}
+          marker={marker}
+          interactable={!measureEnabled}
+          onRequestEdit={handleMarkerEdit}
+          onRequestMove={handleMarkerMove}
+          onRequestMarkerMenu={handleMarkerMenu}
+          isSelected={selectedMarkerId === marker.id}
+          onSelect={handleMarkerSelection}
+          onDeselect={handleMarkerSelection}
+        />
+      )),
+    [
+      visibleMarkers,
+      measureEnabled,
+      handleMarkerEdit,
+      handleMarkerMove,
+      handleMarkerMenu,
+      selectedMarkerId,
+      handleMarkerSelection,
+    ]
+  );
+
   const measureRef = useRef<{
     clear: () => void;
     removeLine: (id: string) => void;
@@ -101,12 +223,28 @@ export default function LeafletMap({
 
   const activeCamera = userDefaultCamera ?? systemDefaultCamera;
 
+  if (imageStatus !== "ready") {
+    return (
+      <div
+        role={imageStatus === "error" ? "alert" : "status"}
+        style={{
+          height: "600px",
+          width: "100%",
+          display: "grid",
+          placeItems: "center",
+        }}
+      >
+        {imageStatus === "error" ? "Unable to load map image." : "Loading map..."}
+      </div>
+    );
+  }
+
   return (
     <MapContainer
       crs={L.CRS.Simple}
       bounds={bounds}
-      center={activeCamera.center}
-      zoom={activeCamera.zoom}
+      center={systemDefaultCamera.center}
+      zoom={systemDefaultCamera.zoom}
       maxZoom={3}
       minZoom={-3}
       style={{
@@ -118,40 +256,12 @@ export default function LeafletMap({
       {/* =====================================================
           IMAGE OVERLAY
       ===================================================== */}
-      <ImageOverlay url={useBaseUrl(image)} bounds={bounds} />
+      <ImageOverlay url={imageUrl} bounds={bounds} />
 
       {/* =====================================================
           MARKERS
       ===================================================== */}
-      {[...markers, ...userMarkers]
-        .filter((m) => !m.type || visibleMarkerTypes[m.type])
-        .map((marker) => (
-          <LeafletMarker
-            key={`${marker.id}`}
-            marker={marker}
-            interactable={!measureEnabled}
-            onRequestEdit={(m) => setDialog({ mode: "edit", marker: m })}
-            onRequestMove={(marker, pos) => {
-              setUserMarkers((prev) =>
-                prev.map((item) =>
-                  item.id === marker.id
-                    ? { ...item, position: pos }
-                    : item
-                )
-              );
-            }}
-            onRequestMarkerMenu={(marker, x, y) => {
-              contextMenu.current?.openMarkerMenu({
-                marker,
-                x,
-                y,
-              });
-            }}
-            isSelected={selectedMarkerId === marker.id}
-            onSelect={() => setSelectedMarkerId(marker.id)}
-            onDeselect={() => setSelectedMarkerId(null)}
-          />
-        ))}
+      {markerElements}
 
       {/* =====================================================
           USER MARKER CREATION
@@ -161,15 +271,7 @@ export default function LeafletMap({
         onCreateMarker={onStartCreateMarker}
         onEditMarker={(m) => setDialog({ mode: "edit", marker: m })}
         onDeleteMarker={handleDeleteMarker}
-        onToggleLock={(marker) => {
-          setUserMarkers((prev) =>
-            prev.map((item) =>
-              item.id === marker.id
-                ? { ...item, locked: !item.locked }
-                : item
-            )
-          );
-        }}
+        onToggleLock={handleMarkerLock}
         measureEnabled={measureEnabled}
         onLockAll={lockAllMarkers}
         onUnlockAll={unlockAllMarkers}
@@ -250,10 +352,9 @@ export default function LeafletMap({
       {/* =====================================================
           DEV + UI UTILITIES
       ===================================================== */}
-      <LeafletDevCoords
-        measureEnabled={measureEnabled}
-        devMode={process.env.NODE_ENV === "development"}
-      />
+      {process.env.NODE_ENV === "development" && (
+        <LeafletDevCoords measureEnabled={measureEnabled} devMode />
+      )}
 
       <LeafletFullscreen />
 

@@ -1,13 +1,13 @@
 import { Marker, Popup } from "react-leaflet";
 import L, { Marker as LeafletMarkerType } from "leaflet";
 import { renderToStaticMarkup } from "react-dom/server";
-import { useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import Link from "@docusaurus/Link";
 import { DialogState, MarkerData, MarkerTypes } from "../LeafletTypes";
 import styles from "./styles.module.css";
 import { Edit2, Lock, Unlock } from "lucide-react";
 
-export default function LeafletMarker({
+function LeafletMarker({
   marker,
   interactable,
   onRequestEdit,
@@ -24,36 +24,36 @@ export default function LeafletMarker({
   onToggleLock?: (marker: MarkerData) => void;
   onRequestMarkerMenu?: (marker: MarkerData, x: number, y: number) => void;
   isSelected?: boolean;
-  onSelect?: () => void;
-  onDeselect?: () => void;
+  onSelect?: (markerId: string | null) => void;
+  onDeselect?: (markerId: string | null) => void;
 }) {
   const type = marker.type ? MarkerTypes[marker.type] : null;
 
   const color = type?.color ?? "#6B7280";
   const Icon = type?.icon;
 
-  const iconNode = marker.icon ? marker.icon : Icon ? <Icon /> : null;
+  const html = useMemo(() => {
+    const iconNode = marker.icon ? marker.icon : Icon ? <Icon /> : null;
 
-  const html = renderToStaticMarkup(
-    <div
-      className={styles.pinWrapper}
-      style={{
-        opacity: interactable ? 1 : 0.5,
-      }}
-    >
+    return renderToStaticMarkup(
       <div
-        className={styles.pin}
+        className={styles.pinWrapper}
         style={{
-          backgroundColor: color,
-          boxShadow: `0 2px 8px ${color}55`,
+          opacity: interactable ? 1 : 0.5,
         }}
       >
-        <div className={styles.pinIcon}>
-          {iconNode}
+        <div
+          className={styles.pin}
+          style={{
+            backgroundColor: color,
+            boxShadow: `0 2px 8px ${color}55`,
+          }}
+        >
+          <div className={styles.pinIcon}>{iconNode}</div>
         </div>
       </div>
-    </div>
-  );
+    );
+  }, [marker.icon, Icon, color, interactable]);
 
   const icon = useMemo(
     () =>
@@ -96,11 +96,11 @@ export default function LeafletMarker({
       eventHandlers={{
         popupopen: (e) => {
           L.DomEvent.stopPropagation(e);
-          onSelect?.();
+          onSelect?.(marker.id);
         },
 
         popupclose: () => {
-          onDeselect?.();
+          onDeselect?.(null);
         },
 
         ...(marker.isUser && {
@@ -168,3 +168,5 @@ export default function LeafletMarker({
     </Marker >
   );
 }
+
+export default memo(LeafletMarker);

@@ -59,9 +59,6 @@ const LeafletContextMenu = forwardRef<
   },
   ref
 ) {
-  // ✅ IMPORTANT: do not render anything when measure mode is active
-  if (measureEnabled) return null;
-
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [menu, setMenu] = useState<ContextTarget>(null);
 
@@ -117,6 +114,8 @@ const LeafletContextMenu = forwardRef<
 
   useMapEvents({
     contextmenu(e) {
+      if (measureEnabled) return;
+
       setMenu({
         type: "map",
         x: e.originalEvent.clientX,
@@ -170,7 +169,7 @@ const LeafletContextMenu = forwardRef<
   // EARLY EXIT
   // =====================================================
 
-  if (!menu) return null;
+  if (measureEnabled || !menu) return null;
 
   const style: React.CSSProperties = {
     top: menu.y - 2,

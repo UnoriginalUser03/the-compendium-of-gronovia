@@ -51,9 +51,14 @@ export default function Map(props: LeafletMapProps) {
   );
 
   const [userDefaultCamera, setUserDefaultCameraState] =
-    useState<MapView | null>(null);
+    useState<MapView | null>(() => loadUserDefaultCamera(mapId));
 
-  const [camera, setCamera] = useState<MapView>(() => systemDefaultCamera);
+  const [camera, setCamera] = useState<MapView>(
+    () =>
+      loadSessionCamera(mapId) ??
+      loadUserDefaultCamera(mapId) ??
+      systemDefaultCamera
+  );
 
   const [animateCamera, setAnimateCamera] = useState<MapView | null>(null);
 
@@ -88,7 +93,9 @@ export default function Map(props: LeafletMapProps) {
   const [selectedLineId, setSelectedLineId] = useState<string | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
   const [defaultViewSaved, setDefaultViewSaved] = useState(false);
-  const [selectedMarkerId, setSelectedMarkerId] = useState<string | null>(null);
+  const [selectedMarkerId, setSelectedMarkerId] = useState<string | null>(
+    () => loadSelectedMarker(mapId)
+  );
   const [layersOpen, setLayersOpen] = useState(false);
 
   const [dialog, setDialog] = useState<DialogState>({ mode: "closed" });
@@ -141,19 +148,35 @@ export default function Map(props: LeafletMapProps) {
   }, [userMarkers]);
 
   // =========================================================
-  // INITIAL CAMERA LOAD (MOUNT ONLY)
+  // LOAD CAMERA STATE WHEN SWITCHING MAPS
   // =========================================================
+  const loadedMapIdRef = useRef<string | null>(null);
   useEffect(() => {
-    const session = loadSessionCamera(mapId);
     const userDefault = loadUserDefaultCamera(mapId);
-    const selectedMarkerId = loadSelectedMarker(mapId);
+    const session = loadSessionCamera(mapId);
+    const initial =
+      session ?? userDefault ?? systemDefaultCamera;
 
-    const initial = session ?? userDefault ?? systemDefaultCamera;
+    if (loadedMapIdRef.current === null) {
+      loadedMapIdRef.current = mapId;
+      const needsAnimation =
+        initial.zoom !== systemDefaultCamera.zoom ||
+        initial.center[0] !== systemDefaultCamera.center[0] ||
+        initial.center[1] !== systemDefaultCamera.center[1];
 
+      if (needsAnimation) {
+        setAnimateCamera(initial);
+      }
+      return;
+    }
+
+    if (loadedMapIdRef.current === mapId) return;
+
+    loadedMapIdRef.current = mapId;
     updateCamera(initial, true, false);
     setUserDefaultCameraState(userDefault);
-    setSelectedMarkerId(selectedMarkerId);
-  }, [mapId]);
+    setSelectedMarkerId(loadSelectedMarker(mapId));
+  }, [mapId, systemDefaultCamera]);
   // =========================================================
   // URL HANDLING
   // =========================================================
@@ -299,9 +322,9 @@ export default function Map(props: LeafletMapProps) {
     setDialog({ mode: "create", position });
   };
 
-  const handleDeleteMarker = (marker: MarkerData) => {
+  const handleDeleteMarker = useCallback((marker: MarkerData) => {
     setDialog({ mode: "delete", marker });
-  }
+  }, []);
 
   const handleLockAllMarkers = () => {
     const now = Date.now();
