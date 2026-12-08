@@ -55,6 +55,8 @@ const LeafletMeasure = forwardRef(function LeafletMeasure(
     // Refs (avoid stale closures)
     const completedRef = useRef(completed);
     const hoveredIdRef = useRef(hoveredId);
+    const pendingMouseEventRef = useRef<LeafletMouseEvent | null>(null);
+    const mouseMoveFrameRef = useRef<number | null>(null);
 
     useEffect(() => {
         completedRef.current = completed;
@@ -63,6 +65,15 @@ const LeafletMeasure = forwardRef(function LeafletMeasure(
     useEffect(() => {
         hoveredIdRef.current = hoveredId;
     }, [hoveredId]);
+
+    useEffect(
+        () => () => {
+            if (mouseMoveFrameRef.current !== null) {
+                cancelAnimationFrame(mouseMoveFrameRef.current);
+            }
+        },
+        []
+    );
 
     // Reset when disabled
     useEffect(() => {
@@ -215,51 +226,63 @@ const LeafletMeasure = forwardRef(function LeafletMeasure(
         },
 
         mousemove(e) {
-            const cursor = map.latLngToContainerPoint(e.latlng);
-            const isDrawing = currentPoints.length > 0;
+            pendingMouseEventRef.current = e;
+            if (mouseMoveFrameRef.current !== null) return;
 
-            if (isDrawing) {
-                setPreviewPoint([e.latlng.lat, e.latlng.lng]);
-                setTooltipPos({ x: cursor.x, y: cursor.y });
-            }
+            mouseMoveFrameRef.current = requestAnimationFrame(() => {
+                mouseMoveFrameRef.current = null;
+                const latestEvent = pendingMouseEventRef.current;
+                if (!latestEvent) return;
 
-            let found: string | null = null;
+                const cursor = map.latLngToContainerPoint(latestEvent.latlng);
+                const isDrawing = currentPoints.length > 0;
+                const lines = completedRef.current;
 
-            for (const line of completedRef.current) {
-                for (let i = 1; i < line.points.length; i++) {
-                    const a = map.latLngToContainerPoint({
-                        lat: line.points[i - 1][0],
-                        lng: line.points[i - 1][1],
-                    });
-                    const b = map.latLngToContainerPoint({
-                        lat: line.points[i][0],
-                        lng: line.points[i][1],
-                    });
+                if (isDrawing) {
+                    setPreviewPoint([
+                        latestEvent.latlng.lat,
+                        latestEvent.latlng.lng,
+                    ]);
+                }
 
-                    if (distToSegment(cursor, a, b) < 8) {
-                        found = line.id;
-                        break;
+                let found: string | null = null;
+
+                for (const line of lines) {
+                    for (let i = 1; i < line.points.length; i++) {
+                        const a = map.latLngToContainerPoint({
+                            lat: line.points[i - 1][0],
+                            lng: line.points[i - 1][1],
+                        });
+                        const b = map.latLngToContainerPoint({
+                            lat: line.points[i][0],
+                            lng: line.points[i][1],
+                        });
+
+                        if (distToSegment(cursor, a, b) < 8) {
+                            found = line.id;
+                            break;
+                        }
+                    }
+                    if (found) break;
+                }
+
+                if (found !== hoveredIdRef.current) {
+                    setHoveredId(found);
+
+                    if (found) {
+                        const line = lines.find((item) => item.id === found)!;
+                        onHoverDistanceChange?.(line.distance);
+                    } else {
+                        onHoverDistanceChange?.(null);
                     }
                 }
-                if (found) break;
-            }
 
-            if (found !== hoveredIdRef.current) {
-                setHoveredId(found);
-
-                if (found) {
-                    const line = completedRef.current.find((c) => c.id === found)!;
-                    onHoverDistanceChange?.(line.distance);
+                if (found || isDrawing) {
+                    setTooltipPos({ x: cursor.x, y: cursor.y });
                 } else {
-                    onHoverDistanceChange?.(null);
+                    setTooltipPos(null);
                 }
-            }
-
-            if (found || isDrawing) {
-                setTooltipPos({ x: cursor.x, y: cursor.y });
-            } else {
-                setTooltipPos(null);
-            }
+            });
         },
 
         contextmenu() {

@@ -89,3 +89,7 @@ export const handouts: Handouts = [
     tags: ["campaign/ruarden-hold", "faction/stonebloods"]
   },
 ];
+
+export const handoutsById: ReadonlyMap<string, Handout> = new Map(
+  handouts.map((handout) => [handout.id, handout] as const)
+);

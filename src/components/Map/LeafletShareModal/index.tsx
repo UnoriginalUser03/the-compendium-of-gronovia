@@ -1,4 +1,3 @@
-import React, { useEffect } from "react";
 import LeafletModal from "../LeafletModal";
 import { DialogState, MapView, MarkerData, MarkerType } from "../LeafletTypes";
 import {
@@ -40,11 +39,6 @@ export default function LeafletShareModal({
 
     const baseUrl =
         `${window.location.origin}${window.location.pathname}`;
-
-    useEffect(() => 
-    {
-        console.log(selectedMarkerId)
-    }, [selectedMarkerId])
 
     return (
         <LeafletModal

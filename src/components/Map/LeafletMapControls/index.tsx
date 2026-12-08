@@ -1,8 +1,7 @@
 import { useMap } from "react-leaflet";
 import LeafletControl from "../LeafletControl";
-import { Filter, Ruler, X, Trash2, Trash, Download, FolderOpen, Forward, Share2, Check } from "lucide-react";
+import { Filter, Ruler, X, Trash2, Trash, Download, FolderOpen, Share2, Check } from "lucide-react";
 import { Map } from "leaflet";
-import { useState } from "react";
 
 type Props = {
   layersOpen: boolean;

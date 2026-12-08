@@ -3,7 +3,7 @@
   "extends": "@docusaurus/tsconfig",
   "compilerOptions": {
     "ignoreDeprecations": "6.0",
-    "baseUrl": "unoriginalbeing03.github.io"
+    "baseUrl": "wiki.worldofgronovia.com"
   },
   "exclude": [".docusaurus", "build"]
 }

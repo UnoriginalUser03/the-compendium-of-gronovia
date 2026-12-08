@@ -42,16 +42,8 @@ export default function LeafletControl({
   }, [map]);
 
   useEffect(() => {
-    if (!controlRef.current || !containerRef.current) return;
-
-    controlRef.current.remove();
-
-    const control = new L.Control({ position });
-    control.onAdd = () => containerRef.current!;
-    control.addTo(map);
-
-    controlRef.current = control;
-  }, [position, map]);
+    controlRef.current?.setPosition(position);
+  }, [position]);
 
   if (!ready || !containerRef.current) return null;
 

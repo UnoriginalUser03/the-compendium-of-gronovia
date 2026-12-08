@@ -59,8 +59,6 @@ const LeafletContextMenu = forwardRef<
   },
   ref
 ) {
-  if (measureEnabled) return null;
-
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [menu, setMenu] = useState<ContextTarget>(null);
 
@@ -105,6 +103,8 @@ const LeafletContextMenu = forwardRef<
 
   useMapEvents({
     contextmenu(e) {
+      if (measureEnabled) return;
+
       setMenu({
         type: "map",
         x: e.originalEvent.clientX,
@@ -146,7 +146,7 @@ const LeafletContextMenu = forwardRef<
     };
   }, [menu, close]);
 
-  if (!menu) return null;
+  if (measureEnabled || !menu) return null;
 
   const style: React.CSSProperties = {
     top: menu.y - 2,

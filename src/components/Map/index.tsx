@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BrowserOnly from "@docusaurus/BrowserOnly";
 import { travelTimeEstimate } from "../../helpers/travelCalculator";
 
@@ -54,14 +54,14 @@ export default function Map(props: LeafletMapProps) {
   // Leaflet sync ref
   const cameraRef = useRef(camera);
 
-  const updateCamera = (view: MapView, animate = false) => {
+  const updateCamera = useCallback((view: MapView, animate = false) => {
     cameraRef.current = view;
     setCamera(view);
 
     if (animate) {
       setAnimateCamera(view);
     }
-  };
+  }, []);
 
   // keep ref in sync
   useEffect(() => {
@@ -77,7 +77,6 @@ export default function Map(props: LeafletMapProps) {
   const [selectedDistance, setSelectedDistance] = useState<number | null>(null);
   const [selectedLineId, setSelectedLineId] = useState<string | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
-  const [defaultViewSaved, setDefaultViewSaved] = useState(false);
   const [selectedMarkerId, setSelectedMarkerId] = useState<string | null>(null);
   const [layersOpen, setLayersOpen] = useState(false);
 
@@ -101,9 +100,10 @@ export default function Map(props: LeafletMapProps) {
   // DERIVED
   // =========================================================
   const displayDistance = hoverDistance ?? selectedDistance ?? null;
-  const travelInfo = displayDistance
-    ? travelTimeEstimate(displayDistance)
-    : [];
+  const travelInfo = useMemo(
+    () => (displayDistance ? travelTimeEstimate(displayDistance) : []),
+    [displayDistance]
+  );
 
   const markers = props.markers ?? [];
 
@@ -159,7 +159,7 @@ export default function Map(props: LeafletMapProps) {
       systemDefaultCamera;
 
     updateCamera(cam, true);
-  }, [mapId, defaultMarkerVisibility, systemDefaultCamera]);
+  }, [mapId, defaultMarkerVisibility, systemDefaultCamera, updateCamera]);
 
   // =========================================================
   // AUTO SAVE (single source of truth)
@@ -222,7 +222,7 @@ export default function Map(props: LeafletMapProps) {
   // =========================================================
   // FILE IMPORT
   // =========================================================
-  const handleLoadRequest = () => {
+  const handleLoadRequest = useCallback(() => {
     const input = document.createElement("input");
     input.type = "file";
 
@@ -260,12 +260,12 @@ export default function Map(props: LeafletMapProps) {
     };
 
     input.click();
-  };
+  }, [setDialog]);
 
   // =========================================================
   // SAVE / SHARE
   // =========================================================
-  const handleSaveMap = () => {
+  const handleSaveMap = useCallback(() => {
     const data = createMapExport(
       userMarkers,
       visibleMarkerTypes,
@@ -275,50 +275,52 @@ export default function Map(props: LeafletMapProps) {
     );
 
     downloadMapExport(data, props.image);
-  };
+  }, [
+    userMarkers,
+    visibleMarkerTypes,
+    selectedMarkerId,
+    userDefaultCamera,
+    props.image,
+  ]);
 
-  const handleShare = () => {
+  const handleShare = useCallback(() => {
     setDialog({ mode: "share" });
-  };
+  }, [setDialog]);
 
   // =========================================================
   // CAMERA ACTIONS
   // =========================================================
-  const handleRecenter = () => {
+  const handleRecenter = useCallback(() => {
     const target = userDefaultCamera ?? systemDefaultCamera;
     updateCamera(target, true);
-  };
+  }, [userDefaultCamera, systemDefaultCamera, updateCamera]);
 
-  const handleSetUserDefaultCamera = () => {
+  const handleSetUserDefaultCamera = useCallback(() => {
     const current = cameraRef.current;
 
     setUserDefaultCameraState(current);
 
-    setDefaultViewSaved(true);
-    setTimeout(() => setDefaultViewSaved(false), 800);
     setIsAtDefaultView(true);
-  };
+  }, []);
 
-  const handleClearUserDefaultCamera = () => {
+  const handleClearUserDefaultCamera = useCallback(() => {
     setUserDefaultCameraState(null);
 
-    setDefaultViewSaved(true);
     updateCamera(systemDefaultCamera, true);
-    setTimeout(() => setDefaultViewSaved(false), 800);
-  };
+  }, [systemDefaultCamera, updateCamera]);
 
   // =========================================================
   // MARKERS
   // =========================================================
-  const handleCreateMarker = (position: [number, number]) => {
+  const handleCreateMarker = useCallback((position: [number, number]) => {
     setDialog({ mode: "create", position });
-  };
+  }, [setDialog]);
 
-  const handleDeleteMarker = (marker: MarkerData) => {
+  const handleDeleteMarker = useCallback((marker: MarkerData) => {
     setDialog({ mode: "delete", marker });
-  };
+  }, [setDialog]);
 
-  const handleLockAllMarkers = () => {
+  const handleLockAllMarkers = useCallback(() => {
     const now = Date.now();
     setUserMarkers(prev =>
       prev.map(m => ({
@@ -327,9 +329,9 @@ export default function Map(props: LeafletMapProps) {
         updatedAt: now,
       }))
     );
-  };
+  }, []);
 
-  const handleUnlockAllMarkers = () => {
+  const handleUnlockAllMarkers = useCallback(() => {
     const now = Date.now();
     setUserMarkers(prev =>
       prev.map(m => ({
@@ -338,15 +340,15 @@ export default function Map(props: LeafletMapProps) {
         updatedAt: now,
       }))
     );
-  };
+  }, []);
 
   // =========================================================
   // UI HELPERS
   // =========================================================
-  const onLinkCopied = () => {
+  const onLinkCopied = useCallback(() => {
     setLinkCopied(true);
     setTimeout(() => setLinkCopied(false), 1200);
-  };
+  }, []);
 
   const contextMenuRef = useRef<LeafletContextMenuHandle>(null);
   // =========================================================
@@ -400,7 +402,6 @@ export default function Map(props: LeafletMapProps) {
               lockState={lockState}
               onLinkCopied={onLinkCopied}
               linkCopied={linkCopied}
-              defaultViewSaved={defaultViewSaved}
               isAtDefaultView={isAtDefaultView}
               setIsAtDefaultView={setIsAtDefaultView}
             />

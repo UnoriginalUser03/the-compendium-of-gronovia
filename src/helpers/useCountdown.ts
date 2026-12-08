@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { getTimeParts } from "./eventUtils";
 
 const DEFAULT_DURATION_MS = 60 * 60 * 1000;
@@ -6,18 +5,9 @@ const DEFAULT_DURATION_MS = 60 * 60 * 1000;
 export function useCountdown(
   start: Date,
   end: Date | null,
-  status?: number
+  status?: number,
+  now = Date.now()
 ) {
-  const [now, setNow] = useState<number>(() => Date.now());
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setNow(Date.now());
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
-
   const startMs = start.getTime();
   const endMs = end
     ? end.getTime()

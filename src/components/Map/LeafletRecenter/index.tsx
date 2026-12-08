@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
-import { CircleDot, Save, Check, Undo2 } from "lucide-react";
+import { CircleDot, Save, Undo2 } from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 type Props = {
@@ -9,7 +9,6 @@ type Props = {
   onSaveDefault: () => void;
   onClearDefault: () => void;
   hasUserDefault: boolean;
-  defaultViewSaved: boolean;
   isRecentered: boolean;
 };
 
@@ -18,7 +17,6 @@ export default function LeafletRecenter({
   onSaveDefault,
   onClearDefault,
   hasUserDefault,
-  defaultViewSaved,
   isRecentered,
 }: Props) {
   const map = useMap();
@@ -86,7 +84,7 @@ export default function LeafletRecenter({
       btnSave?.remove();
       btnReset?.remove();
     };
-  }, [map, onRecenter, onSaveDefault, onClearDefault, hasUserDefault, defaultViewSaved, isRecentered]);
+  }, [map, onRecenter, onSaveDefault, onClearDefault, hasUserDefault, isRecentered]);
 
   return null;
 }

@@ -1,4 +1,4 @@
-import React, { CSSProperties } from "react";
+import React, { CSSProperties, memo, useMemo } from "react";
 import type { Event } from "../../../helpers/eventUtils";
 import {
   formatDate,
@@ -10,22 +10,35 @@ import useBaseUrl from "@docusaurus/useBaseUrl";
 import Link from "@docusaurus/Link";
 import styles from "./styles.module.css";
 
-export default function EventCard({
+function EventCard({
   event,
   isNext = false,
   style,
   compact = false,
+  now,
 }: {
   event: Event & { recapUrl?: string | null };
   isNext?: boolean;
   style?: CSSProperties;
   compact?: boolean;
+  now: number;
 }) {
-  const start = new Date(event.startTime);
-  const end = event.endTime ? new Date(event.endTime) : null;
+  const start = useMemo(() => new Date(event.startTime), [event.startTime]);
+  const end = useMemo(
+    () => (event.endTime ? new Date(event.endTime) : null),
+    [event.endTime]
+  );
 
-  // NEW: SSR‑safe countdown hook
-  const countdown = useCountdown(start, end, event.status);
+  const countdown = useCountdown(start, end, event.status, now);
+  const recapUrl = useBaseUrl(event.recapUrl ?? "/");
+  const formattedDate = useMemo(
+    () => `${formatDate(start)} ${end ? `– ${formatDate(end)}` : ""}`,
+    [start, end]
+  );
+  const googleCalendarUrl = useMemo(
+    () => getGoogleCalendarUrl(event),
+    [event.name, event.description, event.startTime, event.endTime]
+  );
 
   const cardClasses = [
     styles.card,
@@ -39,7 +52,7 @@ export default function EventCard({
       <h2 className="text--primary margin-vert--sm">{event.name}</h2>
 
       <div className="margin-vert--sm">
-        {formatDate(start)} {end ? `– ${formatDate(end)}` : ""}
+        {formattedDate}
       </div>
 
       {/* Status / countdown */}
@@ -76,19 +89,32 @@ export default function EventCard({
           )}
 
           {countdown?.isPast && event.recapUrl && (
-            <Link to={useBaseUrl(event.recapUrl)}>Read Recap</Link>
+            <Link to={recapUrl}>Read Recap</Link>
           )}
 
           {!countdown?.isPast && !countdown?.isCanceled && (
             <>
               <Link
-                href={getGoogleCalendarUrl(event)}
+                href={googleCalendarUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 Add to Google Calendar
               </Link>
-              <Link href={generateICS(event)} download={`${event.name}.ics`}>
+              <Link
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  const url = generateICS(event);
+                  const downloadLink = document.createElement("a");
+                  downloadLink.href = url;
+                  downloadLink.download = `${event.name}.ics`;
+                  document.body.appendChild(downloadLink);
+                  downloadLink.click();
+                  downloadLink.remove();
+                  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                }}
+              >
                 Download .ICS
               </Link>
             </>
@@ -106,3 +132,5 @@ export default function EventCard({
     </div>
   );
 }
+
+export default memo(EventCard);

@@ -290,7 +290,6 @@ export type LeafletMapProps = {
 
     onLinkCopied: () => void;
     linkCopied: boolean;
-    defaultViewSaved: boolean;
 
 
     isAtDefaultView: boolean;

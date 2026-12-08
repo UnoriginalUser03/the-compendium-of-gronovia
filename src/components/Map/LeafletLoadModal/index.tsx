@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 import LeafletModal from "../LeafletModal";
 import { DialogState, MapView, MarkerData, MarkerType } from "../LeafletTypes";
 import { mergeMarkers, readMapFile } from "../../../helpers/mapData";
@@ -29,33 +29,32 @@ export default function LeafletLoadModal({
     setAnimateCamera,
     setSelectedMarker,
 }: Props) {
-    if (dialog.mode !== "load-warning") return null;
+    const loadDialog = dialog.mode === "load-warning" ? dialog : null;
+    const close = useCallback(() => setDialog({ mode: "closed" }), [setDialog]);
 
-    const close = () => setDialog({ mode: "closed" });
-
-    const loadData = async () => {
+    const loadData = useCallback(async () => {
         let markers: MarkerData[] = [];
         let visibility: Record<string, boolean> = {};
         let sessionCamera: MapView | undefined;
         let userDefaultCamera: MapView | undefined;
         let selectedMarkerId: string | undefined;
 
-        if (dialog.file) {
-            const data = await readMapFile(dialog.file);
+        if (loadDialog?.file) {
+            const data = await readMapFile(loadDialog.file);
 
             markers = data.userMarkers ?? [];
             visibility = data.visibleMarkerTypes ?? {};
             sessionCamera = data.sessionCamera ?? undefined;
             userDefaultCamera = data.userDefaultCamera ?? undefined;
-            selectedMarkerId = data.selectedMarkerId ?? undefined
+            selectedMarkerId = data.selectedMarkerId ?? undefined;
         }
 
-        if (dialog.payload) {
-            markers = dialog.payload.userMarkers ?? [];
-            visibility = dialog.payload.visibleMarkerTypes ?? {};
-            sessionCamera = dialog.payload.sessionCamera ?? undefined;
-            userDefaultCamera = dialog.payload.userDefaultCamera ?? undefined;
-            selectedMarkerId = dialog.payload.selectedMarkerId ?? undefined
+        if (loadDialog?.payload) {
+            markers = loadDialog.payload.userMarkers ?? [];
+            visibility = loadDialog.payload.visibleMarkerTypes ?? {};
+            sessionCamera = loadDialog.payload.sessionCamera ?? undefined;
+            userDefaultCamera = loadDialog.payload.userDefaultCamera ?? undefined;
+            selectedMarkerId = loadDialog.payload.selectedMarkerId ?? undefined;
 
         }
 
@@ -66,10 +65,9 @@ export default function LeafletLoadModal({
             userDefaultCamera,
             selectedMarkerId
         };
-    };
+    }, [loadDialog]);
 
-    const actions = useMemo(
-        () => [
+    const actions = useMemo(() => [
             {
                 label: "Overwrite",
                 icon: <ArrowDownToLine size={16} />,
@@ -122,9 +120,18 @@ export default function LeafletLoadModal({
                 variant: "secondary" as const,
                 onClick: close,
             },
-        ],
-        [dialog.file, dialog.payload]
-    );
+        ], [
+            close,
+            loadData,
+            setUserMarkers,
+            setVisibleMarkerTypes,
+            setSelectedMarker,
+            setUserDefaultCamera,
+            setCamera,
+            setAnimateCamera,
+        ]);
+
+    if (dialog.mode !== "load-warning") return null;
 
     return (
         <LeafletModal

@@ -1,7 +1,7 @@
-import React, { useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 import { Handout } from "..";
 import { useLightbox } from "../LightboxProvider";
-import { handouts } from "../../../data/handouts";
+import { handouts, handoutsById } from "../../../data/handouts";
 import { HandoutDescription } from "../HandoutDescription";
 import styles from "./styles.module.css";
 
@@ -14,11 +14,13 @@ interface HandoutGroupProps {
     children?: React.ReactNode; // optional custom wrapper
 }
 
+const EMPTY_TAGS: string[] = [];
+
 export function HandoutGroup({
     ids,
     session,
     campaign,
-    tags = [],
+    tags = EMPTY_TAGS,
     size = "md",
     children,
 }: HandoutGroupProps) {
@@ -39,19 +41,28 @@ export function HandoutGroup({
             .map(h => h.id);
     }, [ids, session, campaign, tags]);
 
-    const openGroup = (clickedId: string) => {
-        const slides = filteredIds.map(id => {
-            const h = handouts.find(h => h.id === id)!; // guaranteed to exist
-            return {
-                src: h.url,
-                title: h.title,
-                description: <HandoutDescription handout={h} />,
-            };
-        });
+    const galleryItems = useMemo(
+        () =>
+            filteredIds.flatMap((id) => {
+                const handout = handoutsById.get(id);
+                return handout ? [{ id, handout }] : [];
+            }),
+        [filteredIds]
+    );
 
-        const startIndex = filteredIds.indexOf(clickedId);
+    const openGroup = useCallback((clickedId: string) => {
+        const startIndex = galleryItems.findIndex(
+            (item) => item.id === clickedId
+        );
+        if (startIndex < 0) return;
+
+        const slides = galleryItems.map(({ handout }) => ({
+            src: handout.url,
+            title: handout.title,
+            description: <HandoutDescription handout={handout} />,
+        }));
         openLightbox(slides, startIndex);
-    };
+    }, [galleryItems, openLightbox]);
 
     return (
         <div className={styles.grid}>

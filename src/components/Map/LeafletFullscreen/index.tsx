@@ -15,10 +15,6 @@ export default function LeafletFullscreen() {
     useEffect(() => {
         if (!map) return;
 
-        // Helper to render React icon to inline SVG
-        const renderIcon = (icon: React.ReactNode) =>
-            renderToStaticMarkup(icon);
-
         // Create the fullscreen control
         const fsControl = new FullScreen({
             position: "topleft",

@@ -1,4 +1,11 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import Lightbox from "yet-another-react-lightbox";
 import Captions from "yet-another-react-lightbox/plugins/captions";
 import { Download, Fullscreen, Share, Zoom } from "yet-another-react-lightbox/plugins";
@@ -27,22 +34,31 @@ export function LightboxProvider({ children }: { children: React.ReactNode }) {
   const [slides, setSlides] = useState<Slide[]>([]);
   const [index, setIndex] = useState<number | null>(null);
 
-  const openLightbox = (slides: Slide[], startIndex = 0) => {
-    setSlides(slides);
+  const openLightbox = useCallback((nextSlides: Slide[], startIndex = 0) => {
+    setSlides(nextSlides);
     setIndex(startIndex);
-  };
+  }, []);
 
-  const closeLightbox = () => setIndex(null);
+  const closeLightbox = useCallback(() => setIndex(null), []);
   const baseUrl = useBaseUrl("/");
   const location = useLocation();
+
+  const contextValue = useMemo(
+    () => ({ openLightbox }),
+    [openLightbox]
+  );
+  const resolvedSlides = useMemo(
+    () => slides.map((slide) => ({ ...slide, src: baseUrl + slide.src })),
+    [slides, baseUrl]
+  );
 
 
   useEffect(() => {
     closeLightbox(); // close lightbox on every route change
-  }, [location.pathname, location.search]);
+  }, [closeLightbox, location.pathname, location.search]);
 
   return (
-    <LightboxContext.Provider value={{ openLightbox }}>
+    <LightboxContext.Provider value={contextValue}>
       {children}
 
       {index !== null && (
@@ -64,7 +80,7 @@ export function LightboxProvider({ children }: { children: React.ReactNode }) {
           open={true}
           close={closeLightbox}
           index={index}
-          slides={slides.map((s) => ({ ...s, src: baseUrl + s.src }))}
+          slides={resolvedSlides}
           plugins={[Fullscreen, Captions, Zoom, Download, Share]}
           carousel={{ imageFit: "contain", padding: "5%" }}
           controller={{ closeOnPullDown: true, closeOnBackdropClick: true }}
