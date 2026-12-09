@@ -5,7 +5,7 @@ import { memo, useEffect, useMemo, useRef } from "react";
 import Link from "@docusaurus/Link";
 import { MarkerData, MarkerTypes } from "../LeafletTypes";
 import styles from "./styles.module.css";
-import { Lock, Unlock } from "lucide-react";
+import { Lock } from "lucide-react";
 
 function LeafletMarker({
   marker,
@@ -21,7 +21,6 @@ function LeafletMarker({
   interactable?: boolean;
   onRequestEdit?: (marker: MarkerData) => void;
   onRequestMove?: (marker: MarkerData, pos: [number, number]) => void;
-  onToggleLock?: (marker: MarkerData) => void;
   onRequestMarkerMenu?: (marker: MarkerData, x: number, y: number) => void;
   isSelected?: boolean;
   onSelect?: (markerId: string | null) => void;

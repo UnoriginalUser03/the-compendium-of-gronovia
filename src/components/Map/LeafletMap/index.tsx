@@ -10,7 +10,6 @@ import LeafletFullscreen from "../LeafletFullscreen";
 import LeafletRecenter from "../LeafletRecenter";
 import LeafletDistancePanel from "../LeafletDistancePanel";
 import LeafletMeasure from "../LeafletMeasure";
-import LeafletUserMarkers from "../LeafletContextMenu";
 import LeafletInteractionController from "../LeafletInteractionController";
 import LeafletLayersPanel from "../LeafletLayersPanel";
 import LeafletMapControls from "../LeafletMapControls";
@@ -19,7 +18,7 @@ import LeafletMarkerEditorModal from "../LeafletMarkerEditorModal";
 import LeafletShareModal from "../LeafletShareModal";
 import LeafletLoadModal from "../LeafletLoadModal";
 
-import { LeafletMapProps } from "../LeafletTypes";
+import type { LeafletMapProps, MapInputMode } from "../LeafletTypes";
 import LeafletContextMenu from "../LeafletContextMenu";
 import LeafletLoadErrorModal from "../LeafletLoadErrorModal";
 
@@ -96,6 +95,16 @@ export default function LeafletMap({
   isAtDefaultView
 }: LeafletMapProps) {
 
+  const [inputMode] = useState<MapInputMode>(() => {
+    const hasTouchInput =
+      typeof navigator !== "undefined" && navigator.maxTouchPoints > 0;
+    const hasCoarsePointer =
+      typeof window !== "undefined" &&
+      window.matchMedia("(pointer: coarse)").matches;
+
+    return hasTouchInput || hasCoarsePointer ? "touch" : "mouse";
+  });
+  const [createMarkerMode, setCreateMarkerMode] = useState(false);
   const imageUrl = useBaseUrl(image);
   const [imageResult, setImageResult] = useState<{
     url: string;
@@ -251,6 +260,7 @@ export default function LeafletMap({
         width: "100%",
         position: "relative",
       }}
+      className={inputMode === "touch" ? "map-touch-input" : undefined}
     >
       {/* =====================================================
           IMAGE OVERLAY
@@ -267,6 +277,8 @@ export default function LeafletMap({
       ===================================================== */}
       <LeafletContextMenu
         ref={contextMenu}
+        createMarkerMode={createMarkerMode}
+        setCreateMarkerMode={setCreateMarkerMode}
         onCreateMarker={onStartCreateMarker}
         onEditMarker={handleMarkerEdit}
         onDeleteMarker={handleDeleteMarker}
@@ -281,8 +293,11 @@ export default function LeafletMap({
           CONTROLS
       ===================================================== */}
       <LeafletMapControls
+        inputMode={inputMode}
         measureEnabled={measureEnabled}
         setMeasureEnabled={setMeasureEnabled!}
+        createMarkerMode={createMarkerMode}
+        setCreateMarkerMode={setCreateMarkerMode}
         selectedLineId={selectedLineId}
         onClearSelected={handleClearSelected}
         layersOpen={layersOpen}
@@ -325,6 +340,7 @@ export default function LeafletMap({
       {measureEnabled && (
         <LeafletMeasure
           ref={measureRef}
+          inputMode={inputMode}
           scaleRatio={scaleRatio}
           measureEnabled={measureEnabled}
           onHoverDistanceChange={onHoverDistanceChange}
@@ -352,7 +368,7 @@ export default function LeafletMap({
         <LeafletDevCoords measureEnabled={measureEnabled} devMode />
       )}
 
-      <LeafletFullscreen />
+      <LeafletFullscreen inputMode={inputMode} />
 
       <LeafletRecenter
         hasUserDefault={hasUserDefault}

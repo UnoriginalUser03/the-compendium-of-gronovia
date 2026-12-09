@@ -19,10 +19,19 @@
   --ifm-color-primary-light: #33925d;
   --ifm-color-primary-lighter: #359962;
   --ifm-color-primary-lightest: #3cad6e;
+  --ifm-background-surface-color-rgb: 255, 255, 255;
   --ifm-font-family-base: 'Merriweather', serif;
   --ifm-font-family-headings: 'Cinzel Decorative', serif;
   --ifm-font-size-base: 16px;
   --ifm-code-font-size: 95%;
+  --graph-color-highlight: var(--ifm-color-primary);
+  --graph-color-node-tag: var(--ifm-color-primary);
+  --graph-color-node-doc-light: var(--ifm-color-emphasis-700);
+  --graph-color-node-doc-dark: var(--ifm-color-emphasis-500);
+  --graph-color-link-tag-light: var(--ifm-color-emphasis-500);
+  --graph-color-link-tag-dark: var(--ifm-color-emphasis-500);
+  --graph-color-link-doc-light: var(--ifm-color-primary-dark);
+  --graph-color-link-doc-dark: var(--ifm-color-primary-light);
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
 }
 
@@ -44,6 +53,7 @@ h6 {
   --ifm-color-primary-light: #29d5b0;
   --ifm-color-primary-lighter: #32d8b4;
   --ifm-color-primary-lightest: #4fddbf;
+  --ifm-background-surface-color-rgb: 36, 37, 38;
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
 }
 
@@ -111,6 +121,25 @@ h6 {
   font-family: var(--ifm-font-family-base);
 }
 
+.leaflet-container.map-touch-input {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.leaflet-pseudo-fullscreen {
+  height: 100vh !important;
+  height: 100dvh !important;
+}
+
+body.map-fullscreen-active {
+  overflow: hidden;
+}
+
+body.map-fullscreen-active .navbar {
+  display: none !important;
+}
+
 /* Sidebar items */
 .sidebar-item-with-icon {
   display: inline-flex;
@@ -151,5 +180,13 @@ h6 {
   pointer-events: auto;
   font-family: var(--ifm-font-family-base);
   font-size: var(--ifm-font-size-base);
+}
+
+[class*='summaryContent'] h4,
+[class*='summaryContent'] h5,
+[class*='summaryContent'] h6 {
+  margin: 0.8rem 0 0.35rem;
+  font-size: 1rem;
+  line-height: 1.3;
 }
 

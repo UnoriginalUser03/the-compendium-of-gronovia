@@ -117,6 +117,8 @@ export type MapView = {
     zoom: number;
 };
 
+export type MapInputMode = "touch" | "mouse";
+
 /* =========================================================
    SHARE PAYLOADS (IMPORTANT CLEAN SPLIT)
 ========================================================= */
@@ -188,26 +190,6 @@ export type DialogState =
         mode: "load-error",
         error?: string
     };
-/* =========================================================
-   FORM FIELDS (UNCHANGED)
-========================================================= */
-
-export type ModalField =
-    | {
-        name: string;
-        placeholder?: string;
-        defaultValue?: string;
-        type?: "text";
-        required?: boolean;
-    }
-    | {
-        name: string;
-        type: "select";
-        defaultValue?: string;
-        required?: boolean;
-        options: { label: string; value: string }[];
-    };
-
 /* =========================================================
    SHARE STATE HELPERS
 ========================================================= */
@@ -297,13 +279,11 @@ export type LeafletMapProps = {
 };
 
 export type LeafletContextMenuHandle = {
-    openMapMenu: (pos: { x: number; y: number; latlng: [number, number] }) => void;
     openMarkerMenu: (pos: {
         x: number;
         y: number;
         marker: MarkerData;
     }) => void;
-    close: () => void;
 };
 
 export type LockState = "empty" | "all-locked" | "all-unlocked" | "mixed";

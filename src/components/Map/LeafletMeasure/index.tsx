@@ -13,6 +13,7 @@ import {
     FeatureGroup,
 } from "react-leaflet";
 import L, { LeafletMouseEvent } from "leaflet";
+import type { MapInputMode } from "../LeafletTypes";
 
 type CompletedLine = {
     id: string;
@@ -22,6 +23,7 @@ type CompletedLine = {
 
 const LeafletMeasure = forwardRef(function LeafletMeasure(
     {
+        inputMode,
         scaleRatio,
         onHoverDistanceChange,
         onLineSelected,
@@ -30,6 +32,7 @@ const LeafletMeasure = forwardRef(function LeafletMeasure(
         setSelectedId,
         selectedId,
     }: {
+        inputMode: MapInputMode;
         scaleRatio: number;
         onHoverDistanceChange?: (miles: number | null) => void;
         onLineSelected?: (line: CompletedLine | null) => void;
@@ -161,7 +164,7 @@ const LeafletMeasure = forwardRef(function LeafletMeasure(
         return total * scaleRatio;
     };
 
-    const distToSegment = (p: any, a: any, b: any) => {
+    const distToSegment = (p: L.Point, a: L.Point, b: L.Point) => {
         const A = p.x - a.x;
         const B = p.y - a.y;
         const C = b.x - a.x;
@@ -183,21 +186,55 @@ const LeafletMeasure = forwardRef(function LeafletMeasure(
         return Math.sqrt(dx * dx + dy * dy);
     };
 
-    const handleLineClick = (id: string) => (e: LeafletMouseEvent) => {
-        L.DomEvent.stopPropagation(e);
+    const selectLine = (id: string) => {
         setSelectedId?.(id);
 
         const line = completedRef.current.find((c) => c.id === id) || null;
         onLineSelected?.(line);
     };
 
+    const handleLineClick = (id: string) => (e: LeafletMouseEvent) => {
+        L.DomEvent.stopPropagation(e);
+        selectLine(id);
+    };
+
     useMapEvents({
         click(e) {
-            // Deselect if not drawing
-            if (currentPoints.length === 0 && selectedId !== null) {
-                setSelectedId?.(null);
-                onLineSelected?.(null);
-                return;
+            if (currentPoints.length === 0) {
+                if (inputMode === "touch") {
+                    let nearestLineId: string | null = null;
+                    let nearestDistance = 22;
+
+                    for (const line of completedRef.current) {
+                        for (let i = 1; i < line.points.length; i++) {
+                            const a = map.latLngToContainerPoint({
+                                lat: line.points[i - 1][0],
+                                lng: line.points[i - 1][1],
+                            });
+                            const b = map.latLngToContainerPoint({
+                                lat: line.points[i][0],
+                                lng: line.points[i][1],
+                            });
+                            const distance = distToSegment(e.containerPoint, a, b);
+
+                            if (distance < nearestDistance) {
+                                nearestDistance = distance;
+                                nearestLineId = line.id;
+                            }
+                        }
+                    }
+
+                    if (nearestLineId) {
+                        selectLine(nearestLineId);
+                        return;
+                    }
+                }
+
+                if (selectedId !== null) {
+                    setSelectedId?.(null);
+                    onLineSelected?.(null);
+                    return;
+                }
             }
 
             const p: [number, number] = [e.latlng.lat, e.latlng.lng];

@@ -86,6 +86,14 @@ const config: Config = {
         indexPages: true,
       },
     ],
+    [
+      './plugins/graph-view',
+      {
+        paths: ['compendium'],
+        routePath: '/graph',
+        linkDetection: true,
+      },
+    ],
   ],
 
   themeConfig: {
@@ -109,6 +117,8 @@ const config: Config = {
           label: 'Locations',
         },
         { to: '/sessions', label: 'Sessions', position: 'left' },
+        { to: '/graph', label: 'Graph', position: 'right' },
+        // { to: 'https://play.worldofgronovia.com', label: 'Play', position: 'right'},
         // {
         //   href: 'https://github.com/facebook/docusaurus',
         //   label: 'GitHub',
@@ -135,6 +145,10 @@ const config: Config = {
               label: 'Sessions',
               to: '/sessions',
             },
+            {
+              label: 'Join the Adventure',
+              href: 'https://play.worldofgronovia.com',
+            }
           ],
         },
         {

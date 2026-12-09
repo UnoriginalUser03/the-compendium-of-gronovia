@@ -1,13 +1,17 @@
 import { useMap } from "react-leaflet";
 import LeafletControl from "../LeafletControl";
-import { Filter, Ruler, X, Trash2, Trash, Download, FolderOpen, Share2, Check } from "lucide-react";
+import { Filter, Ruler, X, Trash2, Trash, Download, FolderOpen, Share2, Check, MapPin } from "lucide-react";
 import { Map } from "leaflet";
+import type { MapInputMode } from "../LeafletTypes";
 
 type Props = {
+  inputMode: MapInputMode;
   layersOpen: boolean;
   setLayersOpen: (v: boolean) => void;
   measureEnabled: boolean;
   setMeasureEnabled: (v: boolean) => void;
+  createMarkerMode: boolean;
+  setCreateMarkerMode: (v: boolean) => void;
   selectedLineId: string | null;
   onClearSelected: (id: string | null) => void;
   onSave?: () => void;
@@ -17,10 +21,13 @@ type Props = {
 };
 
 export default function LeafletMapControls({
+  inputMode,
   layersOpen,
   setLayersOpen,
   measureEnabled,
   setMeasureEnabled,
+  createMarkerMode,
+  setCreateMarkerMode,
   selectedLineId,
   onClearSelected,
   onSave,
@@ -39,9 +46,11 @@ export default function LeafletMapControls({
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
+            setCreateMarkerMode(false);
             setMeasureEnabled(!measureEnabled);
           }}
           title="Measure"
+          aria-label="Toggle measure tool"
         >
           <span>{measureEnabled ? <X size={18} /> : <Ruler size={18} />}</span>
         </a>
@@ -64,6 +73,25 @@ export default function LeafletMapControls({
         {/* Layers */}
         {!measureEnabled && (
           <div>
+            <a
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setCreateMarkerMode(!createMarkerMode);
+              }}
+              title={
+                createMarkerMode
+                  ? "Cancel marker placement"
+                  : inputMode === "touch"
+                    ? "Tap map to add marker"
+                    : "Click to add marker"
+              }
+              aria-label={createMarkerMode ? "Cancel marker placement" : "Add marker"}
+              aria-pressed={createMarkerMode}
+              style={createMarkerMode ? { color: "var(--ifm-color-primary)" } : undefined}
+            >
+              <span><MapPin size={18} /></span>
+            </a>
             <a
               onClick={(e) => {
                 e.preventDefault();

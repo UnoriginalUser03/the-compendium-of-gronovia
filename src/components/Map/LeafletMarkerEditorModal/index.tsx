@@ -7,7 +7,7 @@ import {
     MarkerTypeGroups,
 } from "../LeafletTypes";
 
-import { Save, Trash2, Plus, X, Check } from "lucide-react";
+import { Save, Trash2, X, Check } from "lucide-react";
 
 type Props = {
     dialog: DialogState;

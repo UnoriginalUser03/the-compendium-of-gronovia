@@ -34,6 +34,8 @@ type ContextTarget =
 
 type Props = {
   measureEnabled?: boolean;
+  createMarkerMode?: boolean;
+  setCreateMarkerMode?: (enabled: boolean) => void;
   onCreateMarker?: (pos: [number, number]) => void;
   onEditMarker?: (marker: MarkerData) => void;
   onDeleteMarker?: (marker: MarkerData) => void;
@@ -56,6 +58,8 @@ const LeafletContextMenu = forwardRef<
     onUnlockAll,
     lockState,
     measureEnabled,
+    createMarkerMode,
+    setCreateMarkerMode,
   },
   ref
 ) {
@@ -92,17 +96,28 @@ const LeafletContextMenu = forwardRef<
   );
 
   useImperativeHandle(ref, () => ({
-    openMapMenu: ({ x, y, latlng }) => {
-      setMenu({ type: "map", x, y, latlng });
-    },
     openMarkerMenu: ({ x, y, marker }) => {
       setMenu({ type: "marker", x, y, marker });
     },
-    close,
   }));
 
   useMapEvents({
+    click(e) {
+      if (!createMarkerMode || measureEnabled) return;
+
+      const target = e.originalEvent.target;
+      if (
+        target instanceof Element &&
+        target.closest(".leaflet-marker-icon, .leaflet-popup, .leaflet-control")
+      ) {
+        return;
+      }
+
+      onCreateMarker?.([e.latlng.lat, e.latlng.lng]);
+      setCreateMarkerMode?.(false);
+    },
     contextmenu(e) {
+      e.originalEvent.preventDefault();
       if (measureEnabled) return;
 
       setMenu({

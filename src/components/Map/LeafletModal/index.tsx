@@ -302,9 +302,8 @@ export default function LeafletModal({
                 ? action.disabled(values)
                 : action.disabled;
 
-            // ✅ NEW: validation-aware disabling (opt-in per action)
             const respectsValidation =
-              (action as any).respectsValidation ?? action.role === "confirm";
+              action.respectsValidation ?? action.role === "confirm";
 
             const validationDisabled = respectsValidation && !isValid;
 
